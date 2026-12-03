@@ -10,24 +10,45 @@ The stakes are real for everyone involved - a club that misjudges a signing can 
 
 Football is harder to measure than most sports. In baseball, almost everything that happens can be counted. In football, a midfielder’s best moment might be a pass that never shows up as an assist, and a defender’s best game might be one where nothing seemed to happen. Clubs now have analytics teams working next to their scouts, and people whose whole job is turning match footage into numbers. The hope is that stats and human judgment together beat either one alone, and that smaller clubs can find players that bigger clubs miss. Whether that is really working, and what a fair price for a player is, still gets argued over every transfer window. For clubs, players and fans, knowing what drives a player’s value matters because it decides who gets signed, who gets sold and what a club can afford next.
 
-There's a bigger question sitting underneath all of this, which is who actually benefits when a player's price gets set. For a young player coming up through an academy, a high valuation can mean a big contract, a move to a better league, and a career that opens doors for his whole family. For a smaller club, the same number can be the difference between keeping its best player and selling him to a rival for money it badly needs. Fans feel it too - a record fee shapes how they see a signing before the player has kicked a ball, and it turns into a weight on his shoulders from day one. Over the last few years, clubs of all sizes have gotten much better at spotting talent that others overlook, and a few have built their whole reputation on it. Some turned cheap, unnoticed signings into stars and sold them for many times what they paid. Others went the other way and spent heavily on big names that never lived up to the price tag, which is a good reminder that nobody has this fully figured out. A lot has been done to make player value less of a mystery, but there is still plenty left to do. Much of the thinking behind a valuation is kept quiet, which makes it hard for a young player or a small club to know whether a price is fair. Things like leadership, the way a player fits into a team, or how he bounces back from an injury are still very hard to put a number on. If we can get a clearer sense of what really drives a player's value - and what doesn't - the whole conversation around transfers gets a little more honest, for the people who play the game and the people who pay to watch it.
+There's a bigger question sitting underneath all of this, which is who actually benefits when a player's price gets set. For a young player coming up through an academy, a high valuation can mean a big contract, a move to a better league, and a career that opens doors for his whole family. For a smaller club, the same number can be the difference between keeping its best player and selling him to a rival for money it badly needs. Fans feel it too - a record fee shapes how they see a signing before the player has kicked a ball, and it turns into a weight on his shoulders from day one. Over the last few years, clubs of all sizes have gotten much better at spotting talent that others overlook, and a few have built their whole reputation on it. Some turned cheap, unnoticed signings into stars and sold them for many times what they paid. Others went the other way and spent heavily on big names that never lived up to the price tag, which is a good reminder that nobody has this fully figured out. A lot has been done to make player value less of a mystery, but there is still plenty left to do. Much of the thinking behind a valuation is kept quiet, which makes it hard for a young player or a small club to know whether a price is fair. Things like leadership, the way a player fits into a team, or how he bounces back from an injury are still very hard to put a number on. A clearer sense of what really drives a player's value - and what doesn't - would make the whole conversation around transfers a little more honest.
 
 There is one more piece of the valuation puzzle that doesn't get talked about enough, and it is how fast the whole thing is moving. Transfer fees have climbed so far over the past couple of decades that deals once treated as shocking now barely make the front page. That growth has pulled new money, new owners and new kinds of agents into the game, and each of them has a reason to push a player's price one way or the other. At the same time, leagues have introduced spending rules meant to stop clubs from chasing big names they can't afford, which means a valuation is now tied to what a club is allowed to spend as well as what a player is worth. Timing matters too - a player with one year left on his contract can cost a fraction of what he would with five years left, even if he plays exactly the same. Then there is the age question, since a 19-year-old is priced on what he might become while a 31-year-old is priced on what he has already done. Injuries, a bad season or a change of coach can swing a price overnight, and no one is quite sure how much of that swing is deserved. Fans add another layer, because a popular player sells shirts and fills stadiums in ways that never show up on the pitch. All of this makes it hard to say whether the market is fair, or whether certain players, positions and leagues are being quietly over- or undervalued. Researchers, journalists and clubs have started asking these questions more openly, but there is still no shared answer to what a player is really worth. Getting closer to one would help young players negotiate with more confidence, help smaller clubs avoid overpaying, and help fans understand why a number on a screen causes so much argument.
 
 ![](images/image.png)
 
-## Questions This Project Aims to Explore
+## Q&A
 
-1. How does a player's age relate to their market value, and at what age does value typically peak?
-2. Do certain playing positions command systematically higher valuations than others?
-3. What is the relationship between career goal-scoring output and market value?
-4. Does international recognition (caps and goals for a national team) correlate with higher club valuations?
-5. Which clubs tend to carry the highest average player valuations, and what might explain the gap between top and bottom clubs?
-6. Is there a meaningful difference in valuation between left-footed, right-footed, and two-footed players?
-7. How do playing time (minutes) and appearances relate to a player's estimated worth?
-8. Which nationalities are most heavily represented among professional players, and does nationality show any relationship with valuation?
-9. Do physical attributes like height vary meaningfully by position, and does this in turn relate to value?
-10. How closely do disciplinary records (yellow and red cards) relate to a player's role or valuation, if at all?
+The questions this project is set out to explore, with the answers it found:
+
+**1. How does a player's age relate to their market value, and at what age does value typically peak?**
+Across all of the roughly 27,000 players, typical value rises from about 300,000 euros at ages 18 to 20 to about 500,000 in the mid-twenties, holds there until about 28, and then falls to about 100,000 by 37 or 38. Among the 5,000 regular players (those with at least 900 minutes played) used for the modeling, the pattern is steeper: about three in four of the youngest were in the top value group, against fewer than one in ten past 33. Age was the second most useful clue in the prediction work.
+
+**2. Do certain playing positions command systematically higher valuations than others?**
+Only slightly. Median values are broadly similar across positions, though attackers and midfielders have a wider spread and a higher ceiling. Among the 5,000 modeled players, 37% of attackers and 35% of midfielders were in the top value group, against 31% of defenders and 25% of goalkeepers. Position mattered much less than age, playing time or national-team games.
+
+**3. What is the relationship between career goal-scoring output and market value?**
+Positive but weak. Goals, assists, games and minutes all have a correlation of only 0.23 to 0.29 with market value, and they move together because players who play more pile up more of everything. In the prediction work, goals per 90 minutes ranked fifth, behind caps, age, minutes and assists.
+
+**4. Does international recognition (caps and goals for a national team) correlate with higher club valuations?**
+Yes, and caps turned out to be the single most useful clue for predicting value. Players with many caps tend to be valued higher, although many high-value players have few or none. National-team goals were not part of the data, so only caps were analyzed.
+
+**5. Which clubs tend to carry the highest average player valuations, and what might explain the gap between top and bottom clubs?**
+Paris Saint-Germain, Real Madrid and Manchester City carry the highest average valuations. The likely explanation is that these clubs hold a concentration of stars and have the money to buy them, but this project did not test the reasons.
+
+**6. Is there a meaningful difference in valuation between left-footed, right-footed, and two-footed players?**
+Not really. Left-footed players show a modestly higher average value, but the ranges overlap heavily, so the difference is too small to call meaningful. Preferred foot was not used in the prediction work.
+
+**7. How do playing time (minutes) and appearances relate to a player's estimated worth?**
+Positively. Among the 5,000 modeled players, about one in five of the least-used players was in the top value group, compared with about half of the most-used. Minutes played was the third most useful clue in the prediction work.
+
+**8. Which nationalities are most heavily represented among professional players, and does nationality show any relationship with valuation?**
+Spain, Brazil and France have the most players in the dataset. The second half of this question is only partly answered: this project counted players by nationality but did not test whether nationality relates to value, so no conclusion is drawn on that.
+
+**9. Do physical attributes like height vary meaningfully by position, and does this in turn relate to value?**
+Height varies clearly by position. Among the 5,000 modeled players, goalkeepers average about 190 cm, defenders about 184 cm, attackers about 181 cm and midfielders about 180 cm. Height has essentially no relationship with value (a correlation of about 0.04).
+
+**10. How closely do disciplinary records (yellow and red cards) relate to a player's role or valuation, if at all?**
+Role matters more than value. Midfielders collect the most yellow cards per 90 minutes (about 0.24), then defenders (0.21), attackers (0.18) and goalkeepers (0.06). Yellow cards have only a slight negative relationship with value (about -0.07). Red cards were not analyzed.
 
 
 

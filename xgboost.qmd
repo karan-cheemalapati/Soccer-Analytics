@@ -2,4 +2,139 @@
 title: "XGBoost"
 ---
 
-Content coming soon.
+## Overview
+
+XGBoost is a fast, carefully tuned version of gradient boosting. It builds trees one after another, each fixing the mistakes left by the ones before, just like regular gradient boosting. What it adds is more control over overfitting, and two of those additions matter most here.
+
+**A regularized objective.** Regular gradient boosting only tries to make the loss small. XGBoost makes each tree pay a price for being complicated. Its objective is the loss plus two penalties:
+
+- **A penalty on the number of leaves** (called gamma). Every extra leaf costs something, so a split only happens if it improves the fit by more than it costs.
+- **A penalty on large leaf weights** (called lambda). Each leaf carries a number that is added to the prediction, and big numbers are penalized, so no single tree can pull the prediction too far.
+
+The result is smaller, tamer trees that are less likely to memorize the training players. XGBoost also uses how the loss curves, not only its slope, to size each step, which helps it fit well with fewer trees.
+
+![](images/xgb_ov_01_regularization.png)
+
+*Training accuracy (dashed) and validation accuracy (solid) for four sizes of the penalty on leaf weights*
+
+*Each point is one XGBoost model with deep trees (depth 6) and 100 trees. As the penalty grows, training accuracy drops from about 92% to about 76%, while validation accuracy stays near 64%. The penalty stops the model from memorizing the training players, though here it does not make the guesses on new players noticeably better.*
+
+**Early stopping.** Instead of picking the number of trees in advance, XGBoost can watch error on a validation set after every tree and quit when it stops improving. Here it waits for 20 rounds with no improvement, then stops and keeps the best round. That saves time and avoids adding trees that only fit noise.
+
+![](images/xgb_ov_02_early_stopping.png)
+
+*Training error (dashed) and validation error (solid) as trees are added*
+
+*The black line marks tree 80, the one with the lowest validation error, which is where early stopping would pick. Training error keeps falling past it, down to about 0.25, but validation error stops improving and edges up slightly, so the extra fit does not help on new players.*
+
+## Data Prep
+
+XGBoost needs **labeled data** and **numeric inputs only**, and it uses the same 5,000-player sample and the same label as the rest of the supervised tabs: the value tier (Low, Medium, High, in thirds of market value).
+
+**Turning categories into numbers.** Two columns were not numeric, and both were converted:
+
+- **Position** was one-hot encoded into four 0/1 columns (goalkeeper, defender, midfielder, attacker), one of which is 1 for each player.
+- **The label** was changed from words to numbers: Low = 0, Medium = 1, High = 2. XGBoost requires class labels as 0, 1, 2.
+
+![](images/xgb_enc_before.png)
+
+*Before: position and value tier as words*
+
+![](images/xgb_enc_after.png)
+
+*After: position as four 0/1 columns and the tier as a number (`tier_code`)*
+
+The other features are numbers already: age, height, minutes played, goals, assists and yellow cards per 90 minutes, and international caps. Market value is not a feature, since it would give away the label.
+
+![](images/xgb_sample.png)
+
+*Sample of the data used for XGBoost*
+
+*Every column is now a number. The last column, `tier_code`, is the label.*
+
+**Training and testing sets.** The sample was split 80/20 at random with the same tier mix in both parts, the same split as every earlier tab. The training set (4,000 players) is used to build the model and the testing set (1,000 players) is kept aside.
+
+![](images/xgb_train.png)
+
+*Training set (first rows)*
+
+![](images/xgb_test.png)
+
+*Testing set (first rows)*
+
+The two sets must be **disjoint**, with no player in both, because a model graded on players it has already seen looks better than it is.
+
+**A validation set for early stopping.** XGBoost needs a validation set to decide when to stop. 1,000 of the 4,000 training players were held out for that, and the model was fit on the other 3,000. The testing set was not used for any choice.
+
+Data files: [full sample (CSV)](https://github.com/karan-cheemalapati/Soccer-Analytics/blob/main/data/samples/supervised_sample_labeled.csv), [training set (CSV)](https://github.com/karan-cheemalapati/Soccer-Analytics/blob/main/data/samples/xgb_train.csv) and [testing set (CSV)](https://github.com/karan-cheemalapati/Soccer-Analytics/blob/main/data/samples/xgb_test.csv)
+
+## Code
+
+The full steps are in the [Gradient Boosting and XGBoost notebook](https://github.com/karan-cheemalapati/Soccer-Analytics/blob/main/notebooks/05_boosting.ipynb). It is written in Python with the `xgboost` package. The final model, with early stopping on the validation set, is:
+
+```python
+xgb = XGBClassifier(n_estimators=1000, learning_rate=0.05, max_depth=3,
+                    eval_metric="merror", early_stopping_rounds=20, random_state=42)
+xgb.fit(fit_part[X_COLS], fit_y, eval_set=[(val_part[X_COLS], val_y)])
+```
+
+## Results
+
+### Choosing the settings
+
+Two settings were tuned: the learning rate (0.05, 0.1, 0.3) and the tree depth (2, 3, 4, 6), twelve combinations in all. Each one was allowed up to 1,000 trees, with early stopping on the validation set.
+
+![](images/xgb_tuning_table.png)
+
+*Validation accuracy for every combination, best first*
+
+*"trees_used" is the number of trees at the point where early stopping chose to end.*
+
+The best combination was a learning rate of 0.05 with depth 3, which stopped at 80 trees with 67.2% validation accuracy. The next best was a learning rate of 0.1 with depth 3 at 67.1% after 43 trees. Depth 3 was the best depth (67.2%), ahead of depth 4 (66.7%), depth 6 (66.6%) and depth 2 (65.6%). A smaller learning rate takes more trees before early stopping ends the run: 22 trees at 0.3, 43 at 0.1 and 80 at 0.05, all at depth 3.
+
+![](images/xgb_01_validation_curve.png)
+
+*Left: validation error as trees are added, with a dot where early stopping ended each run (depth 3). Right: best validation accuracy at each tree depth.*
+
+### Test results
+
+On the 1,000 testing players, XGBoost got **62.5%** right, against about 33.3% for guessing. The final model was fit on the 3,000 players left after the validation set was held out, so it saw a quarter fewer players than the other models in the comparison below.
+
+![](images/xgb_02_confusion.png)
+
+*Confusion matrix for XGBoost*
+
+High players were found most often (242 of 334, 72%), then Low (221 of 333, 66%), and Medium was hardest (162 of 333, 49%). Of the 375 wrong guesses, 348 (93%) were one step away, and only 27 players were mixed up between Low and High.
+
+![](images/xgb_03_importances.png)
+
+*Feature importance: which columns the trees relied on most*
+
+*International caps (0.37) came out well ahead, then age (0.24) and minutes played (0.12). Assists and goals per 90 minutes were next, at about 0.06 each.*
+
+### Comparing every supervised model
+
+All six supervised models on the site were fit to the same task, the three value tiers, and judged on the same 1,000 testing players. Naive Bayes was refit on value tier for this table (in Part 3 it predicted position). The logistic regression here is the three-tier version, with its regularization strength chosen by 5-fold cross-validation on the training set. The last column collapses each model's guess to "High" or "Not High".
+
+| Model | Testing accuracy (3 tiers) | High vs Not High |
+|---|---|---|
+| Gradient boosting | 62.7% | 79.7% |
+| XGBoost | 62.5% | 79.4% |
+| Logistic regression | 62.1% | 78.6% |
+| AdaBoost | 61.7% | 79.7% |
+| Decision tree (Tree 2) | 60.5% | 79.1% |
+| Naive Bayes | 55.6% | 73.8% |
+
+![](images/xgb_04_all_models.png)
+
+*Testing accuracy of all six supervised models*
+
+**Which did best, and by how much?** Gradient boosting did best at 62.7%, ahead of XGBoost by 0.2 points, logistic regression by 0.6, AdaBoost by 1.0, the decision tree by 2.2 and Naive Bayes by 7.1. With 1,000 testing players the margin of error is about 3 points, so the top five cannot be told apart. Only Naive Bayes is clearly behind, by 5 to 7 points. It assumes every feature is independent, and features like minutes and caps clearly are not.
+
+Two cautions apply. The decision tree was picked as the best of three trees on this same testing set in Part 3, which flatters it slightly. The logistic regression in this table is the three-tier version, so its High-vs-Not-High column (78.6%) is not the same as the 80.2% from Part 4, where a separate model was built just for that two-way question.
+
+## Conclusions
+
+XGBoost guessed a player's value tier correctly about 62.5% of the time. Its extra tools (the penalties and early stopping) did not beat a plain gradient boosting model, and neither beat AdaBoost, logistic regression or a single tree by more than chance. On a dataset this size, with these columns, the simple methods already capture nearly everything available.
+
+The most useful clue by a wide margin was international caps, followed by age and playing time. That matches the project questions about national-team recognition, age and minutes. What is missing is what no column here captures: reputation, club, contract length and injury history. Adding those, not a fancier method, is the most likely route to better guesses.

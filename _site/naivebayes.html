@@ -269,7 +269,7 @@ window.Quarto = {
 </section>
 <section id="data-prep" class="level2">
 <h2 class="anchored" data-anchor-id="data-prep">Data Prep</h2>
-<p>Supervised learning needs <strong>labeled data</strong>: every row comes with the correct answer, so the model can learn from examples and we can check its guesses afterwards. Only labeled data can be used. Here the label is a player’s <strong>position</strong> (Goalkeeper, Defender, Midfield or Attack), which comes straight from the Transfermarkt data, and the features are eight numbers about each player: age, height, minutes played (log), goals, assists and yellow cards per 90 minutes, international caps (log) and market value (log).</p>
+<p>Supervised learning needs <strong>labeled data</strong>: every row comes with the correct answer, so the model can learn from examples and its guesses can be checked afterwards. Only labeled data can be used. Here the label is a player’s <strong>position</strong> (Goalkeeper, Defender, Midfield or Attack), which comes straight from the Transfermarkt data, and the features are eight numbers about each player: age, height, minutes played (log), goals, assists and yellow cards per 90 minutes, international caps (log) and market value (log).</p>
 <p>The labeled sample has 5,000 players, drawn at random from the cleaned data (players with at least 900 minutes) and keeping the position mix of the full data: Goalkeeper 8%, Defender 36%, Midfield 30%, Attack 27%.</p>
 <p><img src="images/nb_sample.png" class="img-fluid"></p>
 <p><em>Sample of the labeled data used for Naive Bayes</em></p>
@@ -283,7 +283,7 @@ window.Quarto = {
 <p><em>Players the model learns from.</em></p>
 <p><img src="images/nb_test.png" class="img-fluid"> <em>Testing set (first rows)</em></p>
 <p><em>Players the model has never seen.</em></p>
-<p>The two sets have to be <strong>disjoint</strong>, meaning no player is in both. The testing set is supposed to stand in for new players the model has never met. If a player were in both sets, the model would be graded on answers it had already seen, the accuracy would look better than it really is, and we would learn nothing about how it handles new data. This is called data leakage. The code checks that the two sets share no players.</p>
+<p>The two sets have to be <strong>disjoint</strong>, meaning no player is in both. The testing set is supposed to stand in for new players the model has never met. If a player were in both sets, the model would be graded on answers it had already seen, the accuracy would look better than it really is, and nothing would be learned about how it handles new data. This is called data leakage. The code checks that the two sets share no players.</p>
 <p>Data files: <a href="https://github.com/karan-cheemalapati/Soccer-Analytics/blob/main/data/samples/supervised_sample_labeled.csv">labeled sample (CSV)</a>, <a href="https://github.com/karan-cheemalapati/Soccer-Analytics/blob/main/data/samples/nb_train.csv">training set (CSV)</a> and <a href="https://github.com/karan-cheemalapati/Soccer-Analytics/blob/main/data/samples/nb_test.csv">testing set (CSV)</a></p>
 </section>
 <section id="code" class="level2">

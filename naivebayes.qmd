@@ -36,7 +36,7 @@ A third version, **Gaussian NB**, models each continuous feature as a bell curve
 
 ## Data Prep
 
-Supervised learning needs **labeled data**: every row comes with the correct answer, so the model can learn from examples and we can check its guesses afterwards. Only labeled data can be used. Here the label is a player's **position** (Goalkeeper, Defender, Midfield or Attack), which comes straight from the Transfermarkt data, and the features are eight numbers about each player: age, height, minutes played (log), goals, assists and yellow cards per 90 minutes, international caps (log) and market value (log).
+Supervised learning needs **labeled data**: every row comes with the correct answer, so the model can learn from examples and its guesses can be checked afterwards. Only labeled data can be used. Here the label is a player's **position** (Goalkeeper, Defender, Midfield or Attack), which comes straight from the Transfermarkt data, and the features are eight numbers about each player: age, height, minutes played (log), goals, assists and yellow cards per 90 minutes, international caps (log) and market value (log).
 
 The labeled sample has 5,000 players, drawn at random from the cleaned data (players with at least 900 minutes) and keeping the position mix of the full data: Goalkeeper 8%, Defender 36%, Midfield 30%, Attack 27%.
 
@@ -66,7 +66,7 @@ Multinomial NB in scikit-learn only accepts non-negative numbers, so the skewed 
 
 *Players the model has never seen.*
 
-The two sets have to be **disjoint**, meaning no player is in both. The testing set is supposed to stand in for new players the model has never met. If a player were in both sets, the model would be graded on answers it had already seen, the accuracy would look better than it really is, and we would learn nothing about how it handles new data. This is called data leakage. The code checks that the two sets share no players.
+The two sets have to be **disjoint**, meaning no player is in both. The testing set is supposed to stand in for new players the model has never met. If a player were in both sets, the model would be graded on answers it had already seen, the accuracy would look better than it really is, and nothing would be learned about how it handles new data. This is called data leakage. The code checks that the two sets share no players.
 
 Data files: [labeled sample (CSV)](https://github.com/karan-cheemalapati/Soccer-Analytics/blob/main/data/samples/supervised_sample_labeled.csv), [training set (CSV)](https://github.com/karan-cheemalapati/Soccer-Analytics/blob/main/data/samples/nb_train.csv) and [testing set (CSV)](https://github.com/karan-cheemalapati/Soccer-Analytics/blob/main/data/samples/nb_test.csv)
 

@@ -2,4 +2,114 @@
 title: "Gradient Boosting"
 ---
 
-Content coming soon.
+## Overview
+
+Gradient boosting builds one strong model out of lots of small decision trees, added one at a time. It starts with the simplest guess possible, which is just the average of the training data. Then, round after round, it checks where the current guess is wrong, builds a small tree aimed at correcting those mistakes, and adds that tree to the running total. The final prediction is that running sum: the starting guess, plus tree 1, plus tree 2, and so on.
+
+**What each new tree is fit to.** Each tree is fit to the **negative gradient of the loss**, which is the direction that would shrink the error the fastest. When the goal is to predict a number and the loss is squared error, that is simply the ordinary residual: the actual value minus the current prediction. For classification the loss is log loss, and the negative gradient is the actual answer (0 or 1) minus the predicted probability. Either way it comes down to "how wrong is the current guess for this player?", and the next tree learns to predict exactly that.
+
+![](images/gb_ov_01_running_sum.png)
+
+*Boosting on 80 real players from the training set: age across the bottom and market value (on a log scale) up the side*
+
+*The gray lines are the leftover errors. After one tree the red line is a rough step. After three it follows the pattern better. After 30 it hugs the points closely, even chasing single odd players.*
+
+**The learning rate.** A new tree is not added at full strength. It is multiplied by the **learning rate**, a number between 0 and 1, so new prediction = old prediction + learning rate × new tree. A small learning rate means small careful steps, so more trees are needed, but the result is usually steadier. A large learning rate fits fast but is more likely to overshoot.
+
+**Why too many trees can overfit.** Every tree makes the fit to the training players a little tighter, so training error keeps falling no matter how many trees are added. Past some point the trees start fitting noise that belongs only to the training players, and error on players held out as a check stops improving and starts to rise. In the picture below, the larger learning rate (0.5) overfits quickly, with validation error rising as trees are added while training error keeps dropping. The smaller learning rate (0.05) is much gentler. That is why the number of trees has to be chosen with held-out data.
+
+![](images/gb_ov_02_learning_rate.png)
+
+*Training error (dashed) vs validation error (solid) as trees are added, for two learning rates*
+
+*Training error keeps falling for both. Validation error for the larger learning rate climbs steadily, which is what overfitting looks like.*
+
+## Data Prep
+
+Gradient boosting here is a supervised method, so it needs **labeled data**: every player comes with a known answer. The label is the player's **value tier** (Low, Medium or High), made by splitting market value into thirds: Low is up to about €250K, Medium is up to about €1M, and High is above that. This is the same label used for the decision trees and AdaBoost, so the results can be compared directly.
+
+**Columns used.** The features are age, height, minutes played, goals, assists and yellow cards per 90 minutes, international caps, and position. Position is the only categorical column. It was turned into four 0/1 columns (one each for goalkeeper, defender, midfielder and attacker) with one-hot encoding, since the scikit-learn classifier needs numbers. Market value is never a feature, since it would give away the label.
+
+![](images/gb_sample.png)
+
+*Sample of the data used for gradient boosting*
+
+*Position has become four 0/1 columns. The last column, `value_tier`, is the label.*
+
+**Training and testing sets.** The 5,000-player sample was split 80/20 at random, keeping the same mix of tiers in both parts, exactly as in Parts 3 and 4. The training set (4,000 players) builds the model and the testing set (1,000 players) is kept aside.
+
+![](images/gb_train.png)
+
+*Training set (first rows)*
+
+*Players the model learns from.*
+
+![](images/gb_test.png)
+
+*Testing set (first rows)*
+
+*Players the model has never seen.*
+
+The two sets must be **disjoint**, with no player in both. Otherwise the model would be graded on players it had already seen, and the accuracy would look better than it really is.
+
+**A validation set for choosing settings.** To pick the learning rate, tree depth and number of trees without touching the testing set, 1,000 of the 4,000 training players were set aside as a validation set. The model was fit on the other 3,000 and judged on those 1,000. Only after the settings were chosen was the model refit on all 4,000 training players and checked, once, on the testing set.
+
+Data files: [full sample (CSV)](https://github.com/karan-cheemalapati/Soccer-Analytics/blob/main/data/samples/supervised_sample_labeled.csv), [training set (CSV)](https://github.com/karan-cheemalapati/Soccer-Analytics/blob/main/data/samples/gb_train.csv) and [testing set (CSV)](https://github.com/karan-cheemalapati/Soccer-Analytics/blob/main/data/samples/gb_test.csv)
+
+## Code
+
+The full steps are in the [Gradient Boosting and XGBoost notebook](https://github.com/karan-cheemalapati/Soccer-Analytics/blob/main/notebooks/05_boosting.ipynb). It is written in Python with scikit-learn's `GradientBoostingClassifier`. The final model is:
+
+```python
+gb = GradientBoostingClassifier(learning_rate=0.05, max_depth=3, n_estimators=131, random_state=42)
+gb.fit(X_train, y_train)
+print(accuracy_score(y_test, gb.predict(X_test)))
+```
+
+## Results
+
+### Choosing the settings
+
+Validation accuracy was tracked as trees were added, for nine combinations of learning rate (0.05, 0.1, 0.3) and tree depth (1, 2, 3), up to 200 trees each. The best combination was a learning rate of 0.05 with depth 3, which peaked at 66.4% after 131 trees, so the final model uses those settings. A close second was a learning rate of 0.3 with depth 3, at 66.3% after only 34 trees, which shows that a bigger learning rate reaches nearly the same place with far fewer trees. Depth 1 (one question per tree) was the weakest at every learning rate, between 64.5% and 65.5%. All nine combinations landed within two points of each other (64.5% to 66.4%), so the exact choice matters little.
+
+![](images/gb_01_validation_curve.png)
+
+*Validation error as trees are added, one panel per tree depth*
+
+*In the depth 3 panel, the learning rate 0.3 line bottoms out at roughly 35 trees and then climbs back up, which is overfitting. The learning rate 0.05 line keeps improving for much longer.*
+
+All of these choices were made on the validation set. The testing set was not used until the final model was fixed.
+
+### Test results
+
+On the 1,000 players in the testing set, gradient boosting got **62.7%** right. Guessing among three tiers would be right about 33.3% of the time. This is a little below the 66.4% validation score from tuning, which is expected, because the settings were picked to do best on the validation players. The test score is the one to trust.
+
+![](images/gb_02_confusion.png)
+
+*Confusion matrix for gradient boosting*
+
+*Rows are the true value tier and columns are the predicted tier.*
+
+High players were found most often (236 of 334, 71%), then Low (220 of 333, 66%). Medium was hardest (171 of 333, 51%). Of the 373 wrong guesses, 343 (92%) were one step away (Low vs Medium or Medium vs High), and only 30 players were mixed up between Low and High.
+
+### Comparison with AdaBoost
+
+| Model | Testing accuracy |
+|---|---|
+| Decision tree from Part 3 (Tree 2) | 60.5% |
+| AdaBoost from Part 4 | 61.7% |
+| Gradient boosting | 62.7% |
+
+![](images/gb_03_vs_adaboost.png)
+
+*Decision tree vs AdaBoost vs gradient boosting on the same testing players*
+
+*Gradient boosting is ahead, but only slightly.*
+
+Gradient boosting beat AdaBoost by 1.0 point, which is 10 players out of 1,000. With a test set this size, a gap that small is within chance (the margin of error is about 3 points), so it is not enough to call one method better. The two work differently: AdaBoost reweights the players that were guessed wrong and uses single-question stumps, while gradient boosting fits each new tree to the leftover errors and here uses trees up to three questions deep. That extra depth may explain the small edge. The Part 3 tree was also the best of the three Part 3 trees on this same testing set, so it had a head start, and gradient boosting still finished 2.2 points above it.
+
+## Conclusions
+
+A player's value tier can be guessed from his numbers and position about 63% of the time, nearly twice as often as guessing. Most of the mistakes are small: 92% of wrong guesses were one tier away. The middle tier is the hardest, since it sits between the other two.
+
+Tuning mattered less than expected. Nine different settings finished within two points of each other, and the boosted trees ended up only about one point above AdaBoost and two above a single tree. The limit seems to come from the information in the data and not from how clever the method is. What is left is what the stat sheet cannot show: reputation, club, contract and the other factors from the Introduction.

@@ -14,7 +14,7 @@ Regression is about predicting something from other things you already know. The
 
 *The gray lines are the errors. The best-fit line is the one where those errors are smallest overall.*
 
-**Logistic regression** predicts a class, not a number. Here the two classes are "High" (a player in the top third by market value) and "Not High". It starts the same way as linear regression, by adding up weighted features into one score. But a score can be any number, and we need a probability between 0 and 1. The **sigmoid** function does that: very low scores become probabilities near 0, very high scores become probabilities near 1, and a score of 0 becomes exactly 0.5. The model then turns the probability into a class: above 0.5 it predicts High, otherwise Not High.
+**Logistic regression** predicts a class, not a number. Here the two classes are "High" (a player in the top third by market value) and "Not High". It starts the same way as linear regression, by adding up weighted features into one score. But a score can be any number, and a probability between 0 and 1 is needed. The **sigmoid** function does that: very low scores become probabilities near 0, very high scores become probabilities near 1, and a score of 0 becomes exactly 0.5. The model then turns the probability into a class: above 0.5 it predicts High, otherwise Not High.
 
 ![](images/reg_ov_02_sigmoid.png)
 
@@ -26,7 +26,7 @@ Regression is about predicting something from other things you already know. The
 
 ## Data Prep
 
-Supervised modeling needs **labeled data**, which means every player comes with the right answer, so the model can learn from examples and we can check its guesses afterwards. Both models use the same 5,000-player labeled sample from the earlier tabs.
+Supervised modeling needs **labeled data**, which means every player comes with the right answer, so the model can learn from examples and its guesses can be checked afterwards. Both models use the same 5,000-player labeled sample from the earlier tabs.
 
 - **Linear regression** needs a numeric target. The target column is `value_log`, the log of a player's market value.
 - **Logistic regression** needs a two-class label. The label is `is_high`, which is 1 for players in the top value tier (above about €1M) and 0 for everyone else.

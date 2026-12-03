@@ -26,6 +26,41 @@ ul.task-list li input[type="checkbox"] {
   margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
   vertical-align: middle;
 }
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
 </style>
 
 
@@ -150,8 +185,23 @@ ul.task-list li input[type="checkbox"] {
 <div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
 <!-- sidebar -->
 <!-- margin-sidebar -->
-    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
-        
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#overview" id="toc-overview" class="nav-link active" data-scroll-target="#overview">Overview</a></li>
+  <li><a href="#data-prep" id="toc-data-prep" class="nav-link" data-scroll-target="#data-prep">Data Prep</a></li>
+  <li><a href="#code" id="toc-code" class="nav-link" data-scroll-target="#code">Code</a></li>
+  <li><a href="#results" id="toc-results" class="nav-link" data-scroll-target="#results">Results</a>
+  <ul class="collapse">
+  <li><a href="#choosing-the-settings" id="toc-choosing-the-settings" class="nav-link" data-scroll-target="#choosing-the-settings">Choosing the settings</a></li>
+  <li><a href="#test-results" id="toc-test-results" class="nav-link" data-scroll-target="#test-results">Test results</a></li>
+  <li><a href="#comparison-with-adaboost" id="toc-comparison-with-adaboost" class="nav-link" data-scroll-target="#comparison-with-adaboost">Comparison with AdaBoost</a></li>
+  </ul></li>
+  <li><a href="#conclusions" id="toc-conclusions" class="nav-link" data-scroll-target="#conclusions">Conclusions</a></li>
+  </ul>
+</nav>
     </div>
 <!-- main -->
 <main class="content" id="quarto-document-content">
@@ -175,9 +225,99 @@ ul.task-list li input[type="checkbox"] {
 </header>
 
 
-<p>Content coming soon.</p>
+<section id="overview" class="level2">
+<h2 class="anchored" data-anchor-id="overview">Overview</h2>
+<p>Gradient boosting builds one strong model out of lots of small decision trees, added one at a time. It starts with the simplest guess possible, which is just the average of the training data. Then, round after round, it checks where the current guess is wrong, builds a small tree aimed at correcting those mistakes, and adds that tree to the running total. The final prediction is that running sum: the starting guess, plus tree 1, plus tree 2, and so on.</p>
+<p><strong>What each new tree is fit to.</strong> Each tree is fit to the <strong>negative gradient of the loss</strong>, which is the direction that would shrink the error the fastest. When the goal is to predict a number and the loss is squared error, that is simply the ordinary residual: the actual value minus the current prediction. For classification the loss is log loss, and the negative gradient is the actual answer (0 or 1) minus the predicted probability. Either way it comes down to “how wrong is the current guess for this player?”, and the next tree learns to predict exactly that.</p>
+<p><img src="images/gb_ov_01_running_sum.png" class="img-fluid"></p>
+<p><em>Boosting on 80 real players from the training set: age across the bottom and market value (on a log scale) up the side</em></p>
+<p><em>The gray lines are the leftover errors. After one tree the red line is a rough step. After three it follows the pattern better. After 30 it hugs the points closely, even chasing single odd players.</em></p>
+<p><strong>The learning rate.</strong> A new tree is not added at full strength. It is multiplied by the <strong>learning rate</strong>, a number between 0 and 1, so new prediction = old prediction + learning rate × new tree. A small learning rate means small careful steps, so more trees are needed, but the result is usually steadier. A large learning rate fits fast but is more likely to overshoot.</p>
+<p><strong>Why too many trees can overfit.</strong> Every tree makes the fit to the training players a little tighter, so training error keeps falling no matter how many trees are added. Past some point the trees start fitting noise that belongs only to the training players, and error on players held out as a check stops improving and starts to rise. In the picture below, the larger learning rate (0.5) overfits quickly, with validation error rising as trees are added while training error keeps dropping. The smaller learning rate (0.05) is much gentler. That is why the number of trees has to be chosen with held-out data.</p>
+<p><img src="images/gb_ov_02_learning_rate.png" class="img-fluid"></p>
+<p><em>Training error (dashed) vs validation error (solid) as trees are added, for two learning rates</em></p>
+<p><em>Training error keeps falling for both. Validation error for the larger learning rate climbs steadily, which is what overfitting looks like.</em></p>
+</section>
+<section id="data-prep" class="level2">
+<h2 class="anchored" data-anchor-id="data-prep">Data Prep</h2>
+<p>Gradient boosting here is a supervised method, so it needs <strong>labeled data</strong>: every player comes with a known answer. The label is the player’s <strong>value tier</strong> (Low, Medium or High), made by splitting market value into thirds: Low is up to about €250K, Medium is up to about €1M, and High is above that. This is the same label used for the decision trees and AdaBoost, so the results can be compared directly.</p>
+<p><strong>Columns used.</strong> The features are age, height, minutes played, goals, assists and yellow cards per 90 minutes, international caps, and position. Position is the only categorical column. It was turned into four 0/1 columns (one each for goalkeeper, defender, midfielder and attacker) with one-hot encoding, since the scikit-learn classifier needs numbers. Market value is never a feature, since it would give away the label.</p>
+<p><img src="images/gb_sample.png" class="img-fluid"></p>
+<p><em>Sample of the data used for gradient boosting</em></p>
+<p><em>Position has become four 0/1 columns. The last column, <code>value_tier</code>, is the label.</em></p>
+<p><strong>Training and testing sets.</strong> The 5,000-player sample was split 80/20 at random, keeping the same mix of tiers in both parts, exactly as in Parts 3 and 4. The training set (4,000 players) builds the model and the testing set (1,000 players) is kept aside.</p>
+<p><img src="images/gb_train.png" class="img-fluid"></p>
+<p><em>Training set (first rows)</em></p>
+<p><em>Players the model learns from.</em></p>
+<p><img src="images/gb_test.png" class="img-fluid"></p>
+<p><em>Testing set (first rows)</em></p>
+<p><em>Players the model has never seen.</em></p>
+<p>The two sets must be <strong>disjoint</strong>, with no player in both. Otherwise the model would be graded on players it had already seen, and the accuracy would look better than it really is.</p>
+<p><strong>A validation set for choosing settings.</strong> To pick the learning rate, tree depth and number of trees without touching the testing set, 1,000 of the 4,000 training players were set aside as a validation set. The model was fit on the other 3,000 and judged on those 1,000. Only after the settings were chosen was the model refit on all 4,000 training players and checked, once, on the testing set.</p>
+<p>Data files: <a href="https://github.com/karan-cheemalapati/Soccer-Analytics/blob/main/data/samples/supervised_sample_labeled.csv">full sample (CSV)</a>, <a href="https://github.com/karan-cheemalapati/Soccer-Analytics/blob/main/data/samples/gb_train.csv">training set (CSV)</a> and <a href="https://github.com/karan-cheemalapati/Soccer-Analytics/blob/main/data/samples/gb_test.csv">testing set (CSV)</a></p>
+</section>
+<section id="code" class="level2">
+<h2 class="anchored" data-anchor-id="code">Code</h2>
+<p>The full steps are in the <a href="https://github.com/karan-cheemalapati/Soccer-Analytics/blob/main/notebooks/05_boosting.ipynb">Gradient Boosting and XGBoost notebook</a>. It is written in Python with scikit-learn’s <code>GradientBoostingClassifier</code>. The final model is:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>gb <span class="op">=</span> GradientBoostingClassifier(learning_rate<span class="op">=</span><span class="fl">0.05</span>, max_depth<span class="op">=</span><span class="dv">3</span>, n_estimators<span class="op">=</span><span class="dv">131</span>, random_state<span class="op">=</span><span class="dv">42</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>gb.fit(X_train, y_train)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(accuracy_score(y_test, gb.predict(X_test)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="results" class="level2">
+<h2 class="anchored" data-anchor-id="results">Results</h2>
+<section id="choosing-the-settings" class="level3">
+<h3 class="anchored" data-anchor-id="choosing-the-settings">Choosing the settings</h3>
+<p>Validation accuracy was tracked as trees were added, for nine combinations of learning rate (0.05, 0.1, 0.3) and tree depth (1, 2, 3), up to 200 trees each. The best combination was a learning rate of 0.05 with depth 3, which peaked at 66.4% after 131 trees, so the final model uses those settings. A close second was a learning rate of 0.3 with depth 3, at 66.3% after only 34 trees, which shows that a bigger learning rate reaches nearly the same place with far fewer trees. Depth 1 (one question per tree) was the weakest at every learning rate, between 64.5% and 65.5%. All nine combinations landed within two points of each other (64.5% to 66.4%), so the exact choice matters little.</p>
+<p><img src="images/gb_01_validation_curve.png" class="img-fluid"></p>
+<p><em>Validation error as trees are added, one panel per tree depth</em></p>
+<p><em>In the depth 3 panel, the learning rate 0.3 line bottoms out at roughly 35 trees and then climbs back up, which is overfitting. The learning rate 0.05 line keeps improving for much longer.</em></p>
+<p>All of these choices were made on the validation set. The testing set was not used until the final model was fixed.</p>
+</section>
+<section id="test-results" class="level3">
+<h3 class="anchored" data-anchor-id="test-results">Test results</h3>
+<p>On the 1,000 players in the testing set, gradient boosting got <strong>62.7%</strong> right. Guessing among three tiers would be right about 33.3% of the time. This is a little below the 66.4% validation score from tuning, which is expected, because the settings were picked to do best on the validation players. The test score is the one to trust.</p>
+<p><img src="images/gb_02_confusion.png" class="img-fluid"></p>
+<p><em>Confusion matrix for gradient boosting</em></p>
+<p><em>Rows are the true value tier and columns are the predicted tier.</em></p>
+<p>High players were found most often (236 of 334, 71%), then Low (220 of 333, 66%). Medium was hardest (171 of 333, 51%). Of the 373 wrong guesses, 343 (92%) were one step away (Low vs Medium or Medium vs High), and only 30 players were mixed up between Low and High.</p>
+</section>
+<section id="comparison-with-adaboost" class="level3">
+<h3 class="anchored" data-anchor-id="comparison-with-adaboost">Comparison with AdaBoost</h3>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Model</th>
+<th>Testing accuracy</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Decision tree from Part 3 (Tree 2)</td>
+<td>60.5%</td>
+</tr>
+<tr class="even">
+<td>AdaBoost from Part 4</td>
+<td>61.7%</td>
+</tr>
+<tr class="odd">
+<td>Gradient boosting</td>
+<td>62.7%</td>
+</tr>
+</tbody>
+</table>
+<p><img src="images/gb_03_vs_adaboost.png" class="img-fluid"></p>
+<p><em>Decision tree vs AdaBoost vs gradient boosting on the same testing players</em></p>
+<p><em>Gradient boosting is ahead, but only slightly.</em></p>
+<p>Gradient boosting beat AdaBoost by 1.0 point, which is 10 players out of 1,000. With a test set this size, a gap that small is within chance (the margin of error is about 3 points), so it is not enough to call one method better. The two work differently: AdaBoost reweights the players that were guessed wrong and uses single-question stumps, while gradient boosting fits each new tree to the leftover errors and here uses trees up to three questions deep. That extra depth may explain the small edge. The Part 3 tree was also the best of the three Part 3 trees on this same testing set, so it had a head start, and gradient boosting still finished 2.2 points above it.</p>
+</section>
+</section>
+<section id="conclusions" class="level2">
+<h2 class="anchored" data-anchor-id="conclusions">Conclusions</h2>
+<p>A player’s value tier can be guessed from his numbers and position about 63% of the time, nearly twice as often as guessing. Most of the mistakes are small: 92% of wrong guesses were one tier away. The middle tier is the hardest, since it sits between the other two.</p>
+<p>Tuning mattered less than expected. Nine different settings finished within two points of each other, and the boosted trees ended up only about one point above AdaBoost and two above a single tree. The limit seems to come from the information in the data and not from how clever the method is. What is left is what the stat sheet cannot show: reputation, club, contract and the other factors from the Introduction.</p>
 
 
+</section>
 
 </main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">

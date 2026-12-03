@@ -232,7 +232,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p><img src="images/reg_ov_01_linear.png" class="img-fluid"></p>
 <p><em>Linear regression fits the line that makes the errors smallest</em></p>
 <p><em>The gray lines are the errors. The best-fit line is the one where those errors are smallest overall.</em></p>
-<p><strong>Logistic regression</strong> predicts a class, not a number. Here the two classes are “High” (a player in the top third by market value) and “Not High”. It starts the same way as linear regression, by adding up weighted features into one score. But a score can be any number, and we need a probability between 0 and 1. The <strong>sigmoid</strong> function does that: very low scores become probabilities near 0, very high scores become probabilities near 1, and a score of 0 becomes exactly 0.5. The model then turns the probability into a class: above 0.5 it predicts High, otherwise Not High.</p>
+<p><strong>Logistic regression</strong> predicts a class, not a number. Here the two classes are “High” (a player in the top third by market value) and “Not High”. It starts the same way as linear regression, by adding up weighted features into one score. But a score can be any number, and a probability between 0 and 1 is needed. The <strong>sigmoid</strong> function does that: very low scores become probabilities near 0, very high scores become probabilities near 1, and a score of 0 becomes exactly 0.5. The model then turns the probability into a class: above 0.5 it predicts High, otherwise Not High.</p>
 <p><img src="images/reg_ov_02_sigmoid.png" class="img-fluid"></p>
 <p><em>The sigmoid turns a linear score into a probability</em></p>
 <p><em>The score on the bottom can be anything. The curve squeezes it into a probability, and 0.5 is the cutoff between the two classes.</em></p>
@@ -240,7 +240,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="data-prep" class="level2">
 <h2 class="anchored" data-anchor-id="data-prep">Data Prep</h2>
-<p>Supervised modeling needs <strong>labeled data</strong>, which means every player comes with the right answer, so the model can learn from examples and we can check its guesses afterwards. Both models use the same 5,000-player labeled sample from the earlier tabs.</p>
+<p>Supervised modeling needs <strong>labeled data</strong>, which means every player comes with the right answer, so the model can learn from examples and its guesses can be checked afterwards. Both models use the same 5,000-player labeled sample from the earlier tabs.</p>
 <ul>
 <li><strong>Linear regression</strong> needs a numeric target. The target column is <code>value_log</code>, the log of a player’s market value.</li>
 <li><strong>Logistic regression</strong> needs a two-class label. The label is <code>is_high</code>, which is 1 for players in the top value tier (above about €1M) and 0 for everyone else.</li>
