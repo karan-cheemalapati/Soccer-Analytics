@@ -26,6 +26,41 @@ ul.task-list li input[type="checkbox"] {
   margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
   vertical-align: middle;
 }
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
 </style>
 
 
@@ -150,8 +185,23 @@ ul.task-list li input[type="checkbox"] {
 <div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
 <!-- sidebar -->
 <!-- margin-sidebar -->
-    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
-        
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#overview" id="toc-overview" class="nav-link active" data-scroll-target="#overview">Overview</a></li>
+  <li><a href="#data-prep" id="toc-data-prep" class="nav-link" data-scroll-target="#data-prep">Data Prep</a></li>
+  <li><a href="#code" id="toc-code" class="nav-link" data-scroll-target="#code">Code</a></li>
+  <li><a href="#results" id="toc-results" class="nav-link" data-scroll-target="#results">Results</a>
+  <ul class="collapse">
+  <li><a href="#choosing-the-settings" id="toc-choosing-the-settings" class="nav-link" data-scroll-target="#choosing-the-settings">Choosing the settings</a></li>
+  <li><a href="#test-results" id="toc-test-results" class="nav-link" data-scroll-target="#test-results">Test results</a></li>
+  <li><a href="#comparing-every-supervised-model" id="toc-comparing-every-supervised-model" class="nav-link" data-scroll-target="#comparing-every-supervised-model">Comparing every supervised model</a></li>
+  </ul></li>
+  <li><a href="#conclusions" id="toc-conclusions" class="nav-link" data-scroll-target="#conclusions">Conclusions</a></li>
+  </ul>
+</nav>
     </div>
 <!-- main -->
 <main class="content" id="quarto-document-content">
@@ -175,9 +225,134 @@ ul.task-list li input[type="checkbox"] {
 </header>
 
 
-<p>Content coming soon.</p>
+<section id="overview" class="level2">
+<h2 class="anchored" data-anchor-id="overview">Overview</h2>
+<p>XGBoost is a fast, carefully tuned version of gradient boosting. It builds trees one after another, each fixing the mistakes left by the ones before, just like regular gradient boosting. What it adds is more control over overfitting, and two of those additions matter most here.</p>
+<p><strong>A regularized objective.</strong> Regular gradient boosting only tries to make the loss small. XGBoost makes each tree pay a price for being complicated. Its objective is the loss plus two penalties:</p>
+<ul>
+<li><strong>A penalty on the number of leaves</strong> (called gamma). Every extra leaf costs something, so a split only happens if it improves the fit by more than it costs.</li>
+<li><strong>A penalty on large leaf weights</strong> (called lambda). Each leaf carries a number that is added to the prediction, and big numbers are penalized, so no single tree can pull the prediction too far.</li>
+</ul>
+<p>The result is smaller, tamer trees that are less likely to memorize the training players. XGBoost also uses how the loss curves, not only its slope, to size each step, which helps it fit well with fewer trees.</p>
+<p><img src="images/xgb_ov_01_regularization.png" class="img-fluid"></p>
+<p><em>Training accuracy (dashed) and validation accuracy (solid) for four sizes of the penalty on leaf weights</em></p>
+<p><em>Each point is one XGBoost model with deep trees (depth 6) and 100 trees. As the penalty grows, training accuracy drops from about 92% to about 76%, while validation accuracy stays near 64%. The penalty stops the model from memorizing the training players, though here it does not make the guesses on new players noticeably better.</em></p>
+<p><strong>Early stopping.</strong> Instead of picking the number of trees in advance, XGBoost can watch error on a validation set after every tree and quit when it stops improving. Here it waits for 20 rounds with no improvement, then stops and keeps the best round. That saves time and avoids adding trees that only fit noise.</p>
+<p><img src="images/xgb_ov_02_early_stopping.png" class="img-fluid"></p>
+<p><em>Training error (dashed) and validation error (solid) as trees are added</em></p>
+<p><em>The black line marks tree 80, the one with the lowest validation error, which is where early stopping would pick. Training error keeps falling past it, down to about 0.25, but validation error stops improving and edges up slightly, so the extra fit does not help on new players.</em></p>
+</section>
+<section id="data-prep" class="level2">
+<h2 class="anchored" data-anchor-id="data-prep">Data Prep</h2>
+<p>XGBoost needs <strong>labeled data</strong> and <strong>numeric inputs only</strong>, and it uses the same 5,000-player sample and the same label as the rest of the supervised tabs: the value tier (Low, Medium, High, in thirds of market value).</p>
+<p><strong>Turning categories into numbers.</strong> Two columns were not numeric, and both were converted:</p>
+<ul>
+<li><strong>Position</strong> was one-hot encoded into four 0/1 columns (goalkeeper, defender, midfielder, attacker), one of which is 1 for each player.</li>
+<li><strong>The label</strong> was changed from words to numbers: Low = 0, Medium = 1, High = 2. XGBoost requires class labels as 0, 1, 2.</li>
+</ul>
+<p><img src="images/xgb_enc_before.png" class="img-fluid"></p>
+<p><em>Before: position and value tier as words</em></p>
+<p><img src="images/xgb_enc_after.png" class="img-fluid"></p>
+<p><em>After: position as four 0/1 columns and the tier as a number (<code>tier_code</code>)</em></p>
+<p>The other features are numbers already: age, height, minutes played, goals, assists and yellow cards per 90 minutes, and international caps. Market value is not a feature, since it would give away the label.</p>
+<p><img src="images/xgb_sample.png" class="img-fluid"></p>
+<p><em>Sample of the data used for XGBoost</em></p>
+<p><em>Every column is now a number. The last column, <code>tier_code</code>, is the label.</em></p>
+<p><strong>Training and testing sets.</strong> The sample was split 80/20 at random with the same tier mix in both parts, the same split as every earlier tab. The training set (4,000 players) is used to build the model and the testing set (1,000 players) is kept aside.</p>
+<p><img src="images/xgb_train.png" class="img-fluid"></p>
+<p><em>Training set (first rows)</em></p>
+<p><img src="images/xgb_test.png" class="img-fluid"></p>
+<p><em>Testing set (first rows)</em></p>
+<p>The two sets must be <strong>disjoint</strong>, with no player in both, because a model graded on players it has already seen looks better than it is.</p>
+<p><strong>A validation set for early stopping.</strong> XGBoost needs a validation set to decide when to stop. 1,000 of the 4,000 training players were held out for that, and the model was fit on the other 3,000. The testing set was not used for any choice.</p>
+<p>Data files: <a href="https://github.com/karan-cheemalapati/Soccer-Analytics/blob/main/data/samples/supervised_sample_labeled.csv">full sample (CSV)</a>, <a href="https://github.com/karan-cheemalapati/Soccer-Analytics/blob/main/data/samples/xgb_train.csv">training set (CSV)</a> and <a href="https://github.com/karan-cheemalapati/Soccer-Analytics/blob/main/data/samples/xgb_test.csv">testing set (CSV)</a></p>
+</section>
+<section id="code" class="level2">
+<h2 class="anchored" data-anchor-id="code">Code</h2>
+<p>The full steps are in the <a href="https://github.com/karan-cheemalapati/Soccer-Analytics/blob/main/notebooks/05_boosting.ipynb">Gradient Boosting and XGBoost notebook</a>. It is written in Python with the <code>xgboost</code> package. The final model, with early stopping on the validation set, is:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>xgb <span class="op">=</span> XGBClassifier(n_estimators<span class="op">=</span><span class="dv">1000</span>, learning_rate<span class="op">=</span><span class="fl">0.05</span>, max_depth<span class="op">=</span><span class="dv">3</span>,</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>                    eval_metric<span class="op">=</span><span class="st">"merror"</span>, early_stopping_rounds<span class="op">=</span><span class="dv">20</span>, random_state<span class="op">=</span><span class="dv">42</span>)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>xgb.fit(fit_part[X_COLS], fit_y, eval_set<span class="op">=</span>[(val_part[X_COLS], val_y)])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="results" class="level2">
+<h2 class="anchored" data-anchor-id="results">Results</h2>
+<section id="choosing-the-settings" class="level3">
+<h3 class="anchored" data-anchor-id="choosing-the-settings">Choosing the settings</h3>
+<p>Two settings were tuned: the learning rate (0.05, 0.1, 0.3) and the tree depth (2, 3, 4, 6), twelve combinations in all. Each one was allowed up to 1,000 trees, with early stopping on the validation set.</p>
+<p><img src="images/xgb_tuning_table.png" class="img-fluid"></p>
+<p><em>Validation accuracy for every combination, best first</em></p>
+<p><em>“trees_used” is the number of trees at the point where early stopping chose to end.</em></p>
+<p>The best combination was a learning rate of 0.05 with depth 3, which stopped at 80 trees with 67.2% validation accuracy. The next best was a learning rate of 0.1 with depth 3 at 67.1% after 43 trees. Depth 3 was the best depth (67.2%), ahead of depth 4 (66.7%), depth 6 (66.6%) and depth 2 (65.6%). A smaller learning rate takes more trees before early stopping ends the run: 22 trees at 0.3, 43 at 0.1 and 80 at 0.05, all at depth 3.</p>
+<p><img src="images/xgb_01_validation_curve.png" class="img-fluid"></p>
+<p><em>Left: validation error as trees are added, with a dot where early stopping ended each run (depth 3). Right: best validation accuracy at each tree depth.</em></p>
+</section>
+<section id="test-results" class="level3">
+<h3 class="anchored" data-anchor-id="test-results">Test results</h3>
+<p>On the 1,000 testing players, XGBoost got <strong>62.5%</strong> right, against about 33.3% for guessing. The final model was fit on the 3,000 players left after the validation set was held out, so it saw a quarter fewer players than the other models in the comparison below.</p>
+<p><img src="images/xgb_02_confusion.png" class="img-fluid"></p>
+<p><em>Confusion matrix for XGBoost</em></p>
+<p>High players were found most often (242 of 334, 72%), then Low (221 of 333, 66%), and Medium was hardest (162 of 333, 49%). Of the 375 wrong guesses, 348 (93%) were one step away, and only 27 players were mixed up between Low and High.</p>
+<p><img src="images/xgb_03_importances.png" class="img-fluid"></p>
+<p><em>Feature importance: which columns the trees relied on most</em></p>
+<p><em>International caps (0.37) came out well ahead, then age (0.24) and minutes played (0.12). Assists and goals per 90 minutes were next, at about 0.06 each.</em></p>
+</section>
+<section id="comparing-every-supervised-model" class="level3">
+<h3 class="anchored" data-anchor-id="comparing-every-supervised-model">Comparing every supervised model</h3>
+<p>All six supervised models on the site were fit to the same task, the three value tiers, and judged on the same 1,000 testing players. Naive Bayes was refit on value tier for this table (in Part 3 it predicted position). The logistic regression here is the three-tier version, with its regularization strength chosen by 5-fold cross-validation on the training set. The last column collapses each model’s guess to “High” or “Not High”.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Model</th>
+<th>Testing accuracy (3 tiers)</th>
+<th>High vs Not High</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Gradient boosting</td>
+<td>62.7%</td>
+<td>79.7%</td>
+</tr>
+<tr class="even">
+<td>XGBoost</td>
+<td>62.5%</td>
+<td>79.4%</td>
+</tr>
+<tr class="odd">
+<td>Logistic regression</td>
+<td>62.1%</td>
+<td>78.6%</td>
+</tr>
+<tr class="even">
+<td>AdaBoost</td>
+<td>61.7%</td>
+<td>79.7%</td>
+</tr>
+<tr class="odd">
+<td>Decision tree (Tree 2)</td>
+<td>60.5%</td>
+<td>79.1%</td>
+</tr>
+<tr class="even">
+<td>Naive Bayes</td>
+<td>55.6%</td>
+<td>73.8%</td>
+</tr>
+</tbody>
+</table>
+<p><img src="images/xgb_04_all_models.png" class="img-fluid"></p>
+<p><em>Testing accuracy of all six supervised models</em></p>
+<p><strong>Which did best, and by how much?</strong> Gradient boosting did best at 62.7%, ahead of XGBoost by 0.2 points, logistic regression by 0.6, AdaBoost by 1.0, the decision tree by 2.2 and Naive Bayes by 7.1. With 1,000 testing players the margin of error is about 3 points, so the top five cannot be told apart. Only Naive Bayes is clearly behind, by 5 to 7 points. It assumes every feature is independent, and features like minutes and caps clearly are not.</p>
+<p>Two cautions apply. The decision tree was picked as the best of three trees on this same testing set in Part 3, which flatters it slightly. The logistic regression in this table is the three-tier version, so its High-vs-Not-High column (78.6%) is not the same as the 80.2% from Part 4, where a separate model was built just for that two-way question.</p>
+</section>
+</section>
+<section id="conclusions" class="level2">
+<h2 class="anchored" data-anchor-id="conclusions">Conclusions</h2>
+<p>XGBoost guessed a player’s value tier correctly about 62.5% of the time. Its extra tools (the penalties and early stopping) did not beat a plain gradient boosting model, and neither beat AdaBoost, logistic regression or a single tree by more than chance. On a dataset this size, with these columns, the simple methods already capture nearly everything available.</p>
+<p>The most useful clue by a wide margin was international caps, followed by age and playing time. That matches the project questions about national-team recognition, age and minutes. What is missing is what no column here captures: reputation, club, contract length and injury history. Adding those, not a fancier method, is the most likely route to better guesses.</p>
 
 
+</section>
 
 </main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
